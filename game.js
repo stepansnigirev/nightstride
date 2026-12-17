@@ -4,11 +4,33 @@ let mode='ready', best=0, distance, islands, shards, y, vy, grounded, boost, gra
 try{best=Number(localStorage.nightstride)||0}catch{}
 $('#record').textContent=best+' m'
 let airJump, airDash, dashBonus
+let riding
+// Cosine interpolation gives each crest a horizontal tangent.
+function profile(x,end,split){
+ const count=Math.max(2,Math.round((end-x-160)/245))
+ const sign=Math.random()<.5?1:-1
+ const heights=[0]
+ for(let i=1;i<count;i++){
+  heights.push(sign*(-1)**i*(split?10+Math.random()*4:18+Math.random()*17))
+ }
+ heights.push(0)
+ return {start:x+80,span:(end-x-160)/count,heights}
+}
+function surface(lane,pos){
+ const {start,span,heights}=lane.curve
+ const u=(pos-start)/span
+ if(u<=0 || u>=heights.length-1)return lane.h
+ const i=Math.floor(u), t=(1-Math.cos(Math.PI*(u-i)))/2
+ return lane.h+heights[i]+(heights[i+1]-heights[i])*t
+}
 function reset(){
  distance=y=vy=boost=buffer=dashBonus=0
  grounded=airJump=airDash=true
  grace=.09
  islands=[{x:-500,end:400,h:0,rocks:[],index:0}]
+ riding=islands[0]
+ riding.curve={start:-400,span:180,heights:[0,-30,0,31,0]}
+ y=surface(riding,0)
  shards=[]
  extend()
 }
@@ -52,7 +74,9 @@ function extend(){
    const next=first+420
    if(next<end-200 && Math.random()<.8) rocks.push(next+Math.random()*(end-200-next))
   }
-  islands.push({index,x,end,h,rocks,upper})
+  const curve=profile(x,end,split)
+  if(upper)upper.curve=curve
+  islands.push({index,x,end,h,rocks,upper,curve})
  }
 }
 function state(next){
@@ -108,9 +132,9 @@ function die(){
 function hitCrystals(lane){
  for(let i=lane.rocks.length-1;i>=0;i--){
   const rock=lane.rocks[i]
-  if(Math.abs(rock-distance)>=39 || y<=lane.h-66) continue
+  if(Math.abs(rock-distance)>=39 || y<=surface(lane,rock)-66) continue
   if(boost<=0)return true
-  for(let j=0;j<24;j++)shards.push({x:rock,y:lane.h-38,vx:Math.random()*480-120,vy:-Math.random()*420,t:.56})
+  for(let j=0;j<24;j++)shards.push({x:rock,y:surface(lane,rock)-38,vx:Math.random()*480-120,vy:-Math.random()*420,t:.56})
   lane.rocks.splice(i,1)
  }
  return false
@@ -124,6 +148,8 @@ function step(dt){
  }
  grace-=dt
  buffer-=dt
+ const previousX=distance, support=grounded && vy===0 ? riding : null
+ riding=null
  distance+=(speedAt(distance)+(boost>0?245:0))*dt
  const previous=y
  vy+=1450*dt
@@ -134,13 +160,16 @@ function step(dt){
   if(distance+13<a.x||distance-13>a.end)continue
   // The upper deck only catches descending feet. Running beneath it is safe.
   const deck=a.upper
+  const above=deck && previous<=surface(deck,previousX)
   const onDeck=deck && distance+13>=deck.x && distance-13<=deck.end &&
-    previous<=deck.h && y>=deck.h
+    (support===deck || (above && vy>=0 && y>=surface(deck,distance)))
   const lane=onDeck ? deck : a
-  if(previous<=lane.h && y>=lane.h){
-   y=lane.h;vy=0;grounded=airJump=airDash=true;grace=.09
-  }else if(y>a.h+3)return die()
-  if(hitCrystals(a) || (deck && previous<=deck.h && hitCrystals(deck)))return die()
+  const floor=surface(lane,distance)
+  if(support===lane || (previous<=surface(lane,previousX) && y>=floor)){
+   riding=lane
+   y=floor;vy=0;grounded=airJump=airDash=true;grace=.09
+  }else if(y>floor+3)return die()
+  if(hitCrystals(a) || (above && hitCrystals(deck)))return die()
  }
  boost-=dt
  if(y>190)die()
@@ -190,7 +219,10 @@ function horse(t){
  const reach=Math.cos(t)
  c.save()
  c.translate(0,y-38-(grounded?4*reach+2:0))
- if(grounded)c.rotate(.10*Math.sin(t))
+ if(riding){
+  const slope=(surface(riding,distance+6)-surface(riding,distance-6))/12
+  c.rotate(Math.atan(slope)+.10*Math.sin(t))
+ }
  if(!grounded)c.rotate(vy*.00023)
  if(boost>0)poly(mint,-210,0,30,-25,64,-12,32,14)
  for(let i=0;i<3;i++){
@@ -227,14 +259,57 @@ function horse(t){
 function drawCrystals(lane){
   for(const rock of lane.rocks){
    c.save()
-   c.translate(rock-lane.x,0);c.shadowColor=pink
-   poly(pink,-25,-22,-6,-76,24,-32,14,0,-15,0)
+   c.translate(rock-lane.x,surface(lane,rock)-lane.h);c.shadowColor=pink
+   poly(pink,-25,-22,-6,-76,24,-32,14,10,-15,10)
    c.shadowBlur=0
    poly('#ffdaef',-25,-22,-6,-76,-8,-32)
-   poly('#bb266c',-8,-32,24,-32,14,0)
-   poly('#f34384',-15,0,-8,-32,14,0)
+   poly('#bb266c',-8,-32,24,-32,14,10)
+   poly('#f34384',-15,10,-8,-32,14,10)
    c.restore()
   }
+}
+function drawRibbon(lane,upper){
+ // The solid terrain and its luminous rim mask the crystal bases.
+ drawCrystals(lane)
+ const width=lane.end-lane.x, n=Math.ceil(width/8)
+ const edge=new Path2D(), body=new Path2D()
+ const height=x=>surface(lane,lane.x+x)-lane.h
+ for(let i=0;i<=n;i++){
+  const x=i*width/n
+  edge.lineTo(x,height(x))
+  body.lineTo(x,height(x))
+ }
+ for(let i=n;i>=0;i--){
+  const x=i*width/n
+  const depth=upper?18:47+Math.min(1,x/120,(width-x)/120)*(76+33*Math.sin(x/56)+20*Math.sin(x/23))
+  body.lineTo(x,height(x)+depth)
+ }
+ body.closePath()
+ c.save()
+ c.fillStyle=upper?'#27214f':'#10112e'
+ c.fill(body)
+ c.save()
+ c.clip(body)
+ for(let i=0;i<width;i+=32){
+  const b=height(i)
+  poly(upper?'#63559e':'#20204a',i,b,i+32,height(i+32),i+14,b+(upper?17:60+noise(i)*95))
+  if(!upper)poly('#387784',i,b,i+32,height(i+32),i+9,b+10+noise(i)*15)
+ }
+ c.restore()
+ const color=upper?'#cab1ff':mint
+ if(!upper){
+  // Roll each glowing lip into a spiral under the running surface.
+  for(const side of [1,-1]){
+   const x=side===1?0:width
+   edge.moveTo(x,0)
+   edge.bezierCurveTo(x-25*side,0,x-23*side,42,x+4*side,42)
+   edge.bezierCurveTo(x+31*side,42,x+25*side,10,x+8*side,17)
+   edge.bezierCurveTo(x+1*side,20,x+4*side,29,x+11*side,28)
+  }
+ }
+ c.shadowBlur=14;c.shadowColor=color;c.strokeStyle=color
+ c.lineWidth=5;c.lineCap='round';c.stroke(edge)
+ c.restore()
 }
 function draw(){
  const w=innerWidth,h=innerHeight,z=Math.min(h/540,w/615)
@@ -246,28 +321,16 @@ function draw(){
   const x=a.x-distance,l=a.end-a.x
   if(x>w/z||x+l<-w/z)continue
   c.save();c.translate(x,a.h)
-  poly('#10112e',0,0,l,0,l,70,l*.57,230,18,104)
-  for(let i=0;i<l-32;i+=32){
-   poly(i%64?'#20204a':'#171838',i,3,i+32,3,i+18,50+noise(i+x+distance)*80)
-   poly('#387784',i,2,i+30,2,i+8,8+noise(i)*16)
-  }
-  c.shadowBlur=14;c.shadowColor=mint;c.fillStyle=mint;c.fillRect(0,-2,l,5)
+  drawRibbon(a,false)
   if(a.wide){
    for(const tip of [l-46,l-22]){
     poly(mint,tip-16,-18,tip,-34,tip+16,-18,tip+8,-18,tip,-26,tip-8,-18)
    }
   }
-  drawCrystals(a)
   if(a.upper){
-   const deck=a.upper, width=deck.end-deck.x
+   const deck=a.upper
    c.translate(deck.x-a.x,deck.h-a.h)
-   c.shadowBlur=0
-   poly('#27214f',0,0,width,0,width-24,18,24,18)
-   for(let i=18;i<width-30;i+=36)
-    poly('#63559e',i,3,i+24,3,i+12,14)
-   c.shadowBlur=14;c.shadowColor='#cab1ff';c.fillStyle='#cab1ff'
-   c.fillRect(0,-2,width,5)
-   drawCrystals(deck)
+   drawRibbon(deck,true)
   }
   c.restore()
  }

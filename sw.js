@@ -1,4 +1,4 @@
-const cacheName='nightstride-v5'
+const cacheName='nightstride-v7'
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(cache=>
   cache.addAll(['./','index.html','game.js','app.webmanifest','192.png','512.png'])))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(
