@@ -27,10 +27,22 @@ function extend(){
   last.wide=index===2 || (index>2 && Math.random()<.30)
   const flight=last.wide ? 1.39+Math.random()*.08 : .32+Math.random()*.24
   const x=last.end+speed*flight
-  const end=x+760+Math.random()*300
+  const split=index>=3 && !last.upper && (index===3 || Math.random()<.30)
+  const end=x+(split?1980:760)+Math.random()*300
   const h=last.wide ? last.h : Math.round(Math.random()*2-1)*34
   const rocks=[]
-  if(index>=2 && Math.random()<.95){
+  let upper
+  if(split){
+   // A clear approach lets the player land before choosing a route.
+   upper={x:x+620,end:end-560,h:h-124,rocks:[]}
+   const early=upper.x+250+Math.random()*100
+   const late=upper.end-180-Math.random()*100
+   const firstLane=Math.random()<.5 ? rocks : upper.rocks
+   firstLane.push(early)
+   const secondLane=firstLane===rocks ? upper.rocks : rocks
+   secondLane.push(late)
+   if(Math.random()<.5) secondLane.push(late+84)
+  }else if(index>=2 && Math.random()<.95){
    // Mix landing hazards with crystals farther along the island.
    const first=Math.random()<.4 ? x+42+Math.random()*95 : x+160+Math.random()*(end-x-420)
    rocks.push(first)
@@ -40,7 +52,7 @@ function extend(){
    const next=first+420
    if(next<end-200 && Math.random()<.8) rocks.push(next+Math.random()*(end-200-next))
   }
-  islands.push({index,x,end,h,rocks})
+  islands.push({index,x,end,h,rocks,upper})
  }
 }
 function state(next){
@@ -93,6 +105,16 @@ function die(){
  $('#record').textContent=best+' m'
  state('dead')
 }
+function hitCrystals(lane){
+ for(let i=lane.rocks.length-1;i>=0;i--){
+  const rock=lane.rocks[i]
+  if(Math.abs(rock-distance)>=39 || y<=lane.h-66) continue
+  if(boost<=0)return true
+  for(let j=0;j<24;j++)shards.push({x:rock,y:lane.h-38,vx:Math.random()*480-120,vy:-Math.random()*420,t:.56})
+  lane.rocks.splice(i,1)
+ }
+ return false
+}
 function step(dt){
  if(mode!=='run')return
  if(buffer>0 && (grace>0 || airJump)){
@@ -110,15 +132,15 @@ function step(dt){
  extend()
  for(const a of islands){
   if(distance+13<a.x||distance-13>a.end)continue
-  if(previous<=a.h&&y>=a.h){y=a.h;vy=0;grounded=airJump=airDash=true;grace=.09}
-  else if(y>a.h+3)return die()
-  for(let i=a.rocks.length-1;i>=0;i--){
-   const rock=a.rocks[i]
-   if(Math.abs(rock-distance)>=39 || y<=a.h-66) continue
-   if(boost<=0)return die()
-   for(let i=0;i<24;i++)shards.push({x:rock,y:a.h-38,vx:Math.random()*480-120,vy:-Math.random()*420,t:.56})
-   a.rocks.splice(i,1)
-  }
+  // The upper deck only catches descending feet. Running beneath it is safe.
+  const deck=a.upper
+  const onDeck=deck && distance+13>=deck.x && distance-13<=deck.end &&
+    previous<=deck.h && y>=deck.h
+  const lane=onDeck ? deck : a
+  if(previous<=lane.h && y>=lane.h){
+   y=lane.h;vy=0;grounded=airJump=airDash=true;grace=.09
+  }else if(y>a.h+3)return die()
+  if(hitCrystals(a) || (deck && previous<=deck.h && hitCrystals(deck)))return die()
  }
  boost-=dt
  if(y>190)die()
@@ -202,6 +224,18 @@ function horse(t){
  disk(42,-25,2,mint)
  c.restore()
 }
+function drawCrystals(lane){
+  for(const rock of lane.rocks){
+   c.save()
+   c.translate(rock-lane.x,0);c.shadowColor=pink
+   poly(pink,-25,-22,-6,-76,24,-32,14,0,-15,0)
+   c.shadowBlur=0
+   poly('#ffdaef',-25,-22,-6,-76,-8,-32)
+   poly('#bb266c',-8,-32,24,-32,14,0)
+   poly('#f34384',-15,0,-8,-32,14,0)
+   c.restore()
+  }
+}
 function draw(){
  const w=innerWidth,h=innerHeight,z=Math.min(h/540,w/615)
  sky(w,h,z)
@@ -223,15 +257,17 @@ function draw(){
     poly(mint,tip-16,-18,tip,-34,tip+16,-18,tip+8,-18,tip,-26,tip-8,-18)
    }
   }
-  for(const rock of a.rocks){
-   c.save()
-   c.translate(rock-a.x,0);c.shadowColor=pink
-   poly(pink,-25,-22,-6,-76,24,-32,14,0,-15,0)
+  drawCrystals(a)
+  if(a.upper){
+   const deck=a.upper, width=deck.end-deck.x
+   c.translate(deck.x-a.x,deck.h-a.h)
    c.shadowBlur=0
-   poly('#ffdaef',-25,-22,-6,-76,-8,-32)
-   poly('#bb266c',-8,-32,24,-32,14,0)
-   poly('#f34384',-15,0,-8,-32,14,0)
-   c.restore()
+   poly('#27214f',0,0,width,0,width-24,18,24,18)
+   for(let i=18;i<width-30;i+=36)
+    poly('#63559e',i,3,i+24,3,i+12,14)
+   c.shadowBlur=14;c.shadowColor='#cab1ff';c.fillStyle='#cab1ff'
+   c.fillRect(0,-2,width,5)
+   drawCrystals(deck)
   }
   c.restore()
  }
