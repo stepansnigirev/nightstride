@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#090b20">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="192.png">
+<title>Nightstride</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#090b20;color:white;font:700 16px system-ui;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%}
+header,footer{position:absolute;display:flex;align-items:center;gap:12px;left:5%;right:5%}
+header{top:max(4%,env(safe-area-inset-top));font-variant-numeric:tabular-nums}
+small{display:block;color:#b9b8de;letter-spacing:2px;font-size:10px}
+#bestBox{margin-right:auto;border-left:1px solid #ffffff38;padding-left:14px}
+button{color:white;background:#10132ec9;border:1px solid #ffffff40;border-radius:30px;font:inherit;cursor:pointer;padding:9px 16px}
+button:active,.down{filter:brightness(1.6);transform:scale(.96)}
+main{position:absolute;top:31%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+h1{font:italic 1000 min(12vw,11vh) Arial,sans-serif;letter-spacing:-.065em;margin:0;text-shadow:0 4px 24px #150930}
+em{color:#70ffe7}
+p{font-size:clamp(12px,2vh,17px);margin:6px 0 18px;text-shadow:0 1px 5px #090b20}
+#play{background:#78ffe4;color:#07192a;border:none;padding:13px 32px;box-shadow:0 0 32px #53ffe644}
+footer{bottom:max(5%,env(safe-area-inset-bottom));justify-content:space-between}
+footer button{width:clamp(130px,40vw,210px);height:clamp(52px,10vh,76px);border-color:currentColor;color:#74ffe4;letter-spacing:1px}
+#dash{color:#ff95be}
+kbd{font-size:12px;color:#cccde8;margin-left:6px}
+@media(pointer:coarse){kbd{display:none}}
+@media(max-height:500px){main{top:29%}p{margin:3px 0 8px}#play{padding:8px 24px}header{top:2%}}
+</style>
+<canvas></canvas>
+<header><div><small>DISTANCE</small><span id="meters">0 m</span></div><div id="bestBox"><small>BEST</small><span id="record"></span></div>
+<button id="install" hidden>Install</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button></header>
+<main><h1>NIGHT<em>STRIDE</em></h1><p>Double jump at ⌃⌃. Dash through crystals.</p><button id="play">▶　Start run</button></main>
+<footer><button id="jump">↑　JUMP<kbd>Space</kbd></button><button id="dash">»　DASH<kbd>X</kbd></button></footer>
+<script src="game.js"></script>
+</html>
