@@ -1,6 +1,6 @@
 # Nightstride
 
-A simple game inspired by Robot Unicorn Attack.
+A simple game inspired by Robot Unicorn Attack. 100% AI generated.
 
 ![screenshot](screenshot.png)
 
