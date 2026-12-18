@@ -27,11 +27,23 @@ footer button{width:clamp(130px,40vw,210px);height:clamp(52px,10vh,76px);border-
 kbd{font-size:12px;color:#cccde8;margin-left:6px}
 @media(pointer:coarse){kbd{display:none}}
 @media(max-height:500px){main{top:29%}p{margin:3px 0 8px}#play{padding:8px 24px}header{top:2%}}
+
+#difficulty{display:flex;justify-content:center;gap:4px;margin:0 auto 12px}
+#difficulty[hidden]{display:none}
+#difficulty button{font-size:clamp(11px,3vw,14px);padding:7px 10px}
+#difficulty [aria-pressed=true]{color:#86ffe7;border-color:#86ffe7;background:#143343}
+#crystals{color:#ff95be}
+@media(max-width:500px){header{gap:8px;left:3%;right:3%}header button{padding:7px 10px}small{font-size:9px;letter-spacing:1px}#bestBox{padding-left:8px}}
+@media(max-height:600px){main{top:34%}#difficulty{margin-bottom:6px}#difficulty button{padding:5px 9px}h1{font-size:8vh}}
+@media(max-height:420px){main{top:35%}main p{font-size:11px;margin:3px}#play{padding:5px 16px;font-size:14px}}
+@media(max-width:390px){main p{font-size:3.5vw}#difficulty button{font-size:3vw;padding:8px 1.65vw}}
 </style>
 <canvas></canvas>
-<header><div><small>DISTANCE</small><span id="meters">0 m</span></div><div id="bestBox"><small>BEST</small><span id="record"></span></div>
+<header><div><small>DISTANCE</small><span id="meters">0 m</span></div><div><small>CRYSTALS</small><span id="crystals">0</span></div><div id="bestBox"><small>BEST</small><span id="record"></span></div>
 <button id="install" hidden>Install</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button></header>
-<main><h1>NIGHT<em>STRIDE</em></h1><p>Double jump at ⌃⌃. Dash through crystals.</p><button id="play">▶　Start run</button></main>
+<main><h1>NIGHT<em>STRIDE</em></h1><p>Double jump at ⌃⌃. Dash through crystals.</p><div id="difficulty" role="group" aria-label="Run difficulty">
+<button data-speed="0.8">Easy 0.8×</button><button data-speed="1">Normal 1×</button><button data-speed="1.25">Hard 1.25×</button><button data-speed="1.5">Pro 1.5×</button>
+</div><button id="play">▶　Start run</button></main>
 <footer><button id="jump">↑　JUMP<kbd>Space</kbd></button><button id="dash">»　DASH<kbd>X</kbd></button></footer>
 <script src="game.js"></script>
 </html>
